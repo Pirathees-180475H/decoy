@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Decoy API mocks",
+  "version": "1.0.0",
+  "description": "Mock API replies, headers, errors and slow networks on the sites you choose.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "unlimitedStorage", "scripting", "activeTab", "declarativeNetRequestWithHostAccess"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Decoy" },
+  "options_ui": { "page": "workspace.html", "open_in_tab": true },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}
