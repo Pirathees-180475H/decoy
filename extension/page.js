@@ -19,7 +19,7 @@
   });
   document.dispatchEvent(new CustomEvent('decoy:hello'));
   // Requests made before the mocks arrive wait a moment, but never get stuck.
-  setTimeout(() => { loaded = true; open(); }, 1500);
+  setTimeout(() => { loaded = true; open(); }, 5000);
 
   const abs = (u) => { try { const x = new URL(u, document.baseURI); x.hash = ''; return x.href; } catch { return String(u); } };
   const near = (method, url) => rules.filter((r) => (r.method === 'ANY' || r.method === method) && r.rx.test(url));

@@ -90,6 +90,14 @@ def ev(sid, js):
     r = cdp('Runtime.evaluate', {'expression': '(async()=>{' + js + '})()', 'awaitPromise': True, 'returnByValue': True, 'userGesture': True}, sid)
     if 'exceptionDetails' in r: return 'THROWN ' + r['exceptionDetails'].get('exception', {}).get('description', '?')
     return r['result'].get('value')
+def until(test, what, limit=15):
+    end = time.time() + limit
+    while time.time() < end:
+        try:
+            if test(): return
+        except RuntimeError: pass  # the page is changing
+        time.sleep(.05)
+    raise TimeoutError(what)
 def attach(tid):
     s = cdp('Target.attachToTarget', {'targetId': tid, 'flatten': True})['sessionId']
     cdp('Runtime.enable', None, s); return s
@@ -109,8 +117,11 @@ try:
     page = tab(ports('http://localhost:8801/'))
     def use(*rules, **o):
         """Save these mocks as the only scenario and reload the page."""
-        ev(work, 'await chrome.storage.session.set({log:[]});await chrome.storage.local.set({on:%s,rec:true,scene:"s",scenes:[{id:"s",name:"Test",rules:%s}]});' % (json.dumps(o.get('on', True)), json.dumps([{'id': f'r{i}', 'name': f'r{i}', **r} for i, r in enumerate(rules)])))
-        time.sleep(.5); hits.clear(); cdp('Page.reload', None, page); time.sleep(.7)
+        ev(work, 'await chrome.storage.session.set({log:[]});await chrome.storage.session.remove("errors");await chrome.storage.local.set({on:%s,rec:true,scene:"s",scenes:[{id:"s",name:"Test",rules:%s}]});' % (json.dumps(o.get('on', True)), json.dumps([{'id': f'r{i}', 'name': f'r{i}', **r} for i, r in enumerate(rules)])))
+        # The background worker writes "errors" once the browser has taken the new rules.
+        until(lambda: ev(work, 'return "errors" in await chrome.storage.session.get("errors")') is True, 'rules applied')
+        ev(page, 'window.oldPage=1'); hits.clear(); cdp('Page.reload', None, page)
+        until(lambda: ev(page, 'return !window.oldPage&&document.readyState==="complete"') is True, 'page reloaded')
     J = lambda o: {'JSON': json.dumps(o)}
     X = '''const xhr=(m,u,o={})=>new Promise(ok=>{const x=new XMLHttpRequest(),ev=[];x.open(m,u);for(const[k,v]of Object.entries(o.h||{}))x.setRequestHeader(k,v);if(o.rt)x.responseType=o.rt;if(o.to)x.timeout=o.to;x.onreadystatechange=()=>ev.push(x.readyState);for(const n of['load','error','abort','timeout'])x['on'+n]=()=>ev.push(n);x.onloadend=()=>ok({s:x.status,st:x.statusText,r:o.rt==='blob'?x.response.size:x.response,ev,h:x.getResponseHeader('x-a'),all:x.getAllResponseHeaders()});x.send(o.b);if(o.abort)setTimeout(()=>x.abort(),o.abort)});'''
 
